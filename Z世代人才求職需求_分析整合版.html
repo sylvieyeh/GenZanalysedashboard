@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Z世代人才求職需求 — 數據儀表板</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F2EA;
+    --paper-dim:#EDE8DB;
+    --ink:#1B2A22;
+    --ink-soft:#4A5A50;
+    --pine:#0F5A3F;
+    --pine-deep:#0A3E2C;
+    --pine-mid:#3E8467;
+    --gold:#B8863E;
+    --gold-soft:#E8D9B8;
+    --line:#D8D0BC;
+    --card:#FFFFFF;
+    --shadow: 0 1px 2px rgba(27,42,34,0.06), 0 8px 24px rgba(27,42,34,0.07);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1220px;margin:0 auto;padding:40px 28px 80px;}
+
+  header.top{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:3px solid var(--ink); padding-bottom:18px; margin-bottom:8px;
+    gap:24px; flex-wrap:wrap;
+  }
+  .eyebrow{font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.18em; color:var(--pine); text-transform:uppercase; margin-bottom:10px;}
+  h1{font-family:'Noto Serif TC', serif; font-weight:900; font-size:clamp(24px,3.6vw,38px); margin:0; line-height:1.25;}
+  .meta-block{text-align:right; font-family:'Space Mono', monospace; font-size:11.5px; color:var(--ink-soft); line-height:1.9; white-space:nowrap;}
+
+  nav.tabs{display:flex; gap:2px; margin:28px 0 26px; border:1.5px solid var(--ink); background:var(--ink);}
+  nav.tabs button{
+    flex:1; appearance:none; border:none; background:var(--paper-dim); color:var(--ink-soft);
+    font-family:'Noto Sans TC', sans-serif; font-weight:700; font-size:15px; padding:16px 14px;
+    cursor:pointer; display:flex; align-items:baseline; gap:10px; justify-content:center;
+    transition:background .18s ease, color .18s ease;
+  }
+  nav.tabs button .num{font-family:'Noto Serif TC', serif; font-weight:900; font-size:20px; color:var(--gold);}
+  nav.tabs button.active{background:var(--card); color:var(--ink);}
+  nav.tabs button.active .num{color:var(--pine);}
+  nav.tabs button:hover:not(.active){background:#E4DEC9;}
+
+  section.panel{display:none;}
+  section.panel.active{display:block;}
+
+  .panel-intro{font-size:13.5px; color:var(--ink-soft); margin:0 0 20px; line-height:1.75; max-width:800px;}
+  .panel-intro b{color:var(--ink);}
+
+  .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px;}
+  @media (max-width:720px){.kpis{grid-template-columns:1fr;}}
+  .kpi{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--pine); border-radius:2px; padding:16px 18px; box-shadow:var(--shadow);}
+  .kpi .kpi-label{font-family:'Space Mono', monospace; font-size:10.5px; font-weight:700; letter-spacing:0.08em; color:var(--ink-soft); text-transform:uppercase; margin-bottom:6px;}
+  .kpi .kpi-value{font-family:'Noto Serif TC', serif; font-weight:900; font-size:28px; color:var(--pine-deep); line-height:1.15; word-break:break-word;}
+  .kpi .kpi-value.long{font-size:19px;}
+  .kpi .kpi-value span{font-size:15px; font-weight:700; color:var(--gold);}
+  .kpi .kpi-sub{font-size:11px; color:var(--ink-soft); margin-top:6px;}
+
+  .stage-chart{display:grid; grid-template-columns:1.15fr 1fr; gap:20px; align-items:stretch;}
+  @media (max-width:900px){.stage-chart{grid-template-columns:1fr;}}
+
+  .cat-cards{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px;}
+  @media (max-width:820px){.cat-cards{grid-template-columns:repeat(2,1fr);}}
+  .cat-card{
+    background:var(--card); border:1px solid var(--line); border-top:4px solid var(--line);
+    border-radius:3px; padding:18px 16px; text-align:left; cursor:pointer;
+    box-shadow:var(--shadow); transition:border-color .15s ease, transform .12s ease;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .cat-card:hover{transform:translateY(-2px); border-top-color:var(--gold);}
+  .cat-card.active{border-top-color:var(--pine);}
+  .cat-card .cc-num{font-family:'Space Mono', monospace; font-size:11px; color:var(--gold); letter-spacing:0.08em;}
+  .cat-card .cc-title{font-family:'Noto Serif TC', serif; font-weight:900; font-size:19px; color:var(--ink);}
+  .cat-card.active .cc-title{color:var(--pine-deep);}
+  .cat-card .cc-count{font-family:'Space Mono', monospace; font-size:11.5px; color:var(--ink-soft);}
+
+  .chart-card{background:var(--card); border:1px solid var(--line); border-radius:3px; padding:22px 22px 16px; box-shadow:var(--shadow); display:flex; flex-direction:column;}
+  .chart-card .chart-title{font-family:'Noto Serif TC', serif; font-weight:700; font-size:16px; color:var(--ink); margin:0 0 4px;}
+  .chart-card .chart-note{font-size:11px; color:var(--ink-soft); margin-bottom:10px;}
+  .legend-row{display:flex; gap:16px; margin-bottom:10px;}
+  .legend-item{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-soft);}
+  .legend-dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  .insight-banner{
+    display:flex; align-items:baseline; gap:8px;
+    background:#F1F6F2; border:1px solid #D3E5D8; border-left:3px solid var(--pine);
+    padding:10px 14px; border-radius:2px; margin-bottom:14px;
+    font-size:13px; color:var(--ink);
+  }
+  .insight-banner b{color:var(--pine-deep); font-family:'Space Mono', monospace;}
+  .chart-wrap{position:relative; height:320px;}
+  #chart2{height:440px;}
+  .chart-wrap svg{width:100%; height:100%; overflow:visible;}
+  .bar-rect{cursor:pointer; transition:fill .15s ease, opacity .15s ease;}
+  .bar-rect:hover{opacity:0.85;}
+  .bar-label{font-family:'Noto Sans TC', sans-serif; font-size:11px; fill:var(--ink-soft);}
+  .bar-value{font-family:'Space Mono', monospace; font-size:12px; font-weight:700; fill:var(--ink);}
+  .axis-line{stroke:var(--line); stroke-width:1;}
+  .grid-line{stroke:var(--line); stroke-width:1; stroke-dasharray:2,3;}
+
+  .detail{background:var(--card); border:1px solid var(--line); border-radius:3px; padding:26px 28px; box-shadow:var(--shadow); min-height:340px; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .detail-cat{display:inline-block; font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.08em; color:var(--gold); background:var(--gold-soft); padding:3px 9px; border-radius:20px; margin-bottom:10px;}
+  .detail-title{font-family:'Noto Serif TC', serif; font-weight:900; font-size:22px; color:var(--pine-deep); margin:0 0 4px; padding-bottom:14px; border-bottom:1px solid var(--line);}
+  .detail-metric{font-family:'Space Mono', monospace; font-size:34px; font-weight:700; color:var(--pine); margin:14px 0 2px;}
+  .detail-metric .unit{font-size:16px; color:var(--ink-soft); margin-left:4px;}
+
+  .field{margin-top:18px;}
+  .field-label{font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--pine); margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .field-label::after{content:""; flex:1; height:1px; background:var(--line);}
+  .field-body{font-size:14px; line-height:1.85; color:var(--ink); white-space:pre-line;}
+  .field-body.support{color:var(--ink-soft); font-size:13px;}
+  .source-list{display:flex; flex-direction:column; gap:8px;}
+  .source-row{display:grid; grid-template-columns:8px auto auto 1fr; align-items:baseline; gap:8px; font-size:12.5px;}
+  .source-dot{width:8px; height:8px; border-radius:50%; background:var(--pine-mid); align-self:center;}
+  .source-row:first-child .source-dot{background:var(--gold);}
+  .source-name{font-weight:700; color:var(--ink);}
+  .source-value{font-family:'Space Mono', monospace; font-weight:700; color:var(--pine-deep);}
+  .source-cite{color:var(--ink-soft); font-size:11px;}
+  .field.cathay .field-body{background:#F1F6F2; border:1px solid #D3E5D8; border-left:3px solid var(--pine); padding:12px 14px; border-radius:2px;}
+
+  .sub-block{margin-top:22px;}
+  .sub-title{font-family:'Noto Serif TC', serif; font-weight:700; font-size:15px; margin:0 0 10px; color:var(--ink);}
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+  .chip{font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:20px; border:1px solid var(--line); background:var(--card); color:var(--ink-soft); cursor:pointer; transition:all .15s ease;}
+  .chip:hover{border-color:var(--gold);}
+  .chip.active{background:var(--pine); border-color:var(--pine); color:#fff;}
+
+  footer.src{margin-top:44px; border-top:1px solid var(--line); padding-top:18px; font-size:11px; color:var(--ink-soft); line-height:1.95;}
+  footer.src b{color:var(--ink);}
+
+  .market-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-bottom:10px; max-width:520px;}
+  @media (max-width:560px){.market-grid{grid-template-columns:1fr;}}
+  .market-card{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:2px; padding:14px 16px; box-shadow:var(--shadow);}
+  .market-card .mc-value{font-family:'Space Mono', monospace; font-weight:700; font-size:22px; color:var(--pine-deep);}
+  .market-card .mc-label{font-size:12px; color:var(--ink); margin-top:4px; line-height:1.5;}
+  .market-card .mc-src{font-size:10.5px; color:var(--ink-soft); margin-top:6px;}
+  .market-source{font-size:11px; color:var(--ink-soft);}
+  .market-source a{color:var(--pine); text-decoration:none; border-bottom:1px dotted var(--pine);}
+  .market-source a:hover{color:var(--pine-deep);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">理賠企劃科-引才 Z世代求職需求調查</div>
+      <h1>Z 世代人才求職需求 — 數據儀表板</h1>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="0"><span class="num">一</span>求職條件重視度</button>
+    <button class="tab-btn" data-tab="1"><span class="num">二</span>工作態度分類</button>
+    <button class="tab-btn" data-tab="2"><span class="num">三</span>薪資與現況對應</button>
+    <button class="tab-btn" data-tab="3"><span class="num">四</span>問卷 vs 公開資料</button>
+  </nav>
+
+  <!-- PANEL 1 -->
+  <section class="panel active" id="panel-0">
+    <p class="panel-intro">六大求職條件的<b>重視度／採用度（%）</b>，取自各調查中最具代表性的量化數據。<b>點選長條</b>檢視該主題的完整資料支持與原始出處。</p>
+    <div class="kpis" id="kpi-0"></div>
+    <div class="stage-chart">
+      <div class="chart-card">
+        <div class="chart-title">六大求職條件重視度（%）</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#3E8467;"></span>兩份調查皆達到的基準值</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#C9A66B;"></span>較高調查領先的額外差距</span>
+        </div>
+        <div class="chart-wrap" id="chart0"></div>
+      </div>
+      <div class="detail" id="detail-0"></div>
+    </div>
+
+    <div class="sub-block">
+      <div class="sub-title">2025 畢業季徵才市場趨勢</div>
+      <div class="market-grid" id="market-stats-0"></div>
+      <div class="market-source">資料來源：<a href="https://hrlearning.com.tw/posts/20250609" target="_blank" rel="noopener">人資小週末 HR Friday〈2025畢業季搶人大作戰：Z世代招募的趨勢與挑戰〉</a>，內文引用1111人力銀行、yes123求職網、經濟部產業發展署數據</div>
+    </div>
+  </section>
+
+  <!-- PANEL 2 -->
+  <section class="panel" id="panel-1">
+    <p class="panel-intro">Z世代工作態度依 <b>工作選擇／看待工作／處理工作／激勵方式</b> 四大分類，共彙整 8 項具體行為表現。<b>點選下方分類卡片</b>篩選項目，再點選項目檢視對應的內在價值觀。</p>
+    <div class="kpis" id="kpi-1"></div>
+    <div class="cat-cards" id="cat-cards-1"></div>
+    <div class="detail" id="detail-1-wrap">
+      <div class="sub-block">
+        <div class="sub-title">項目清單</div>
+        <div class="chip-row" id="chip-row-1"></div>
+        <div id="attitude-detail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL 3 -->
+  <section class="panel" id="panel-2">
+    <p class="panel-intro">比較 <b>Z世代平均期待薪資</b> 與 <b>國泰人壽理賠現行起薪區間</b>，並可切換檢視其餘五項條件的公開數據支持與國泰對應現況。<b>點選長條或標籤</b>檢視詳細資料。</p>
+    <div class="kpis" id="kpi-2"></div>
+    <div class="stage-chart">
+      <div class="chart-card">
+        <div class="chart-title">薪資對比（元／月）</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#0F5A3F;"></span>國泰人壽（內部）</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#9C8256;"></span>同業市場參考</span>
+        </div>
+        <div id="salary-insight"></div>
+        <div class="chart-wrap" id="chart2"></div>
+      </div>
+      <div class="detail" id="detail-2"></div>
+    </div>
+    <div class="sub-block">
+      <div class="sub-title">其餘條件對應現況</div>
+      <div class="chip-row" id="chip-row-2"></div>
+      <div id="other-detail-target"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 4 -->
+  <section class="panel" id="panel-3">
+    <p class="panel-intro">將理賠企劃科自行執行的「Z世代求職需求問卷」（<b>n=234</b>，2026/7/17～8/10，遊戲化網頁問卷，JASP多元迴歸分析）與前三頁的<b>公開市場數據</b>交叉比對，找出兩者重合之處，並定位國泰理賠現有優勢可對應的招募溝通重點。</p>
+    <div class="kpis" id="kpi-3"></div>
+
+    <div class="stage-chart">
+      <div class="chart-card">
+        <div class="chart-title">內部問卷 vs 公開資料：六大構面對比（換算為百分比）</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#3E8467;"></span>兩者皆達到的基準值</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#C9A66B;"></span>較高一方領先的差距</span>
+        </div>
+        <div class="chart-wrap" id="chart3"></div>
+      </div>
+      <div class="detail" id="detail-3"></div>
+    </div>
+
+    <div class="sub-block">
+      <div class="sub-title">投遞障礙 × 國泰理賠優勢對應（複選題，n=234）</div>
+      <p class="panel-intro" style="margin-bottom:14px;">點選障礙卡片，檢視國泰理賠現有制度或迴歸分析驗證過的因子，可如何對應化解這項疑慮。</p>
+      <div class="cat-cards" id="barrier-cards"></div>
+      <div class="detail" id="barrier-detail"></div>
+    </div>
+
+    <div class="sub-block">
+      <div class="sub-title">求職資訊管道觸及率（複選題，n=234）</div>
+      <div class="market-grid" id="channel-stats" style="max-width:100%; grid-template-columns:repeat(4,1fr);"></div>
+    </div>
+
+    <div class="sub-block">
+      <div class="sub-title">資料來源</div>
+      <div class="market-source">Z世代求職需求問卷（理賠企劃科自行執行，n=234，2026/7/17～8/10，JASP多元迴歸分析）／迴歸分析摘要（n=233，2026/7/17～8/4；兩份文件樣本數與調查期間略有差異，如實呈現不做調和）。內部問卷為5點量表平均分數換算百分比（分數÷5），外部為原始調查比例／同意度百分比，兩者量測方法不同，圖表百分比僅供方向性參考。</div>
+    </div>
+  </section>
+
+  <footer class="src">
+    <b>資料來源：</b>1111人力銀行〈Z世代生存壓力調查〉／〈Z世代求職意向暨金錢觀調查〉；104職場力〈年輕人找工作最在意什麼？掌握畢業季6大徵才心法〉／〈畢業遇上AI好焦慮？104數據揭2026新鮮人找工作5大關鍵〉；工商時報〈求職不只看薪水 主管面試也在被面試〉，2026年4月13日；Deloitte〈2026 Gen Z and Millennial Survey〉（調查母體以新加坡及東南亞地區為主，非全球代表性樣本）；Robert Walters Singapore〈Two in Three Gen Zs are not confident that Singapore employers are sufficiently prepared to hire them〉；鉅亨網〈平均4個金飯碗搶1人！104：金融轉型搶才月缺3.4萬人 祭5大福利吸睛〉；Cake「2025年輕世代職涯大調查」；Yourator〈Z世代理想職場曝光！他們認為的好工作長這樣〉，2025年6月12日（<a href="https://www.yourator.co/articles/1007" target="_blank" rel="noopener" style="color:inherit;">yourator.co/articles/1007</a>，based on 2024年平台數據觀察，定性趨勢分析、無具體百分比）；人資小週末 HR Friday〈2025畢業季搶人大作戰：Z世代招募的趨勢與挑戰〉（<a href="https://hrlearning.com.tw/posts/20250609" target="_blank" rel="noopener" style="color:inherit;">hrlearning.com.tw/posts/20250609</a>，內文引用1111人力銀行、yes123求職網、經濟部產業發展署數據）；國泰人才招募網 iMatch；Cathay Holdings。
+  </footer>
+
+</div>
+
+<script>
+const PINE = '#0F5A3F';
+const PINE_MID = '#3E8467';
+const MARKET = '#9C8256';
+const GOLD = '#B8863E';
+const LINE = '#D8D0BC';
+
+function renderKPIs(id, tiles){
+  document.getElementById(id).innerHTML = tiles.map(t => `
+    <div class="kpi">
+      <div class="kpi-label">${t.label}</div>
+      <div class="kpi-value${(''+t.value).length>6?' long':''}">${t.value}<span>${t.unit||''}</span></div>
+      <div class="kpi-sub">${t.sub||''}</div>
+    </div>`).join('');
+}
+
+function drawVerticalBars(containerId, data, activeIndex, onClick, opts){
+  opts = opts || {};
+  const maxVal = opts.max || Math.max(...data.map(d=>d.value)) * 1.15;
+  const el = document.getElementById(containerId);
+  const W = el.clientWidth || 560, H = 320;
+  const padL = 40, padR = 12, padT = 14, padB = 46;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = data.length;
+  const gap = 0.32;
+  const bw = plotW / n * (1-gap);
+  const step = plotW / n;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  const gridN = 4;
+  for(let g=0; g<=gridN; g++){
+    const y = padT + plotH - (plotH*g/gridN);
+    const val = Math.round(maxVal*g/gridN);
+    svg += `<line class="grid-line" x1="${padL}" y1="${y}" x2="${padL+plotW}" y2="${y}"/>`;
+    svg += `<text class="bar-label" x="${padL-8}" y="${y+4}" text-anchor="end">${val}${opts.suffix||''}</text>`;
+  }
+  svg += `<line class="axis-line" x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT+plotH}"/>`;
+
+  data.forEach((d,i)=>{
+    const x = padL + step*i + (step-bw)/2;
+    const h = (d.value/maxVal)*plotH;
+    const y = padT + plotH - h;
+    const fill = i===activeIndex ? GOLD : PINE_MID;
+    svg += `<rect class="bar-rect" data-i="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" rx="0"/>`;
+    svg += `<text class="bar-value" x="${(x+bw/2).toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle">${d.value}${opts.suffix||''}</text>`;
+    const label = d.label;
+    const maxChars = Math.max(4, Math.floor(bw/9));
+    let lines = [];
+    if(label.length > maxChars){
+      lines = [label.slice(0,maxChars), label.slice(maxChars, maxChars*2)];
+    } else {
+      lines = [label];
+    }
+    lines.forEach((ln,li)=>{
+      svg += `<text class="bar-label" x="${(x+bw/2).toFixed(1)}" y="${(padT+plotH+16+li*13).toFixed(1)}" text-anchor="middle">${ln}</text>`;
+    });
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll('.bar-rect').forEach(r=>{
+    r.addEventListener('click', ()=> onClick(parseInt(r.dataset.i)));
+  });
+}
+
+/* topics with 1-2 sources: base segment = agreement zone (0..min), extra segment = higher survey's added amount (min..max) */
+const EXTRA_TONE = '#C9A66B';
+function drawTrendSegmentedBars(containerId, items, activeIndex, onClick, opts){
+  opts = opts || {};
+  const maxVal = opts.max || 100;
+  const el = document.getElementById(containerId);
+  const W = el.clientWidth || 560, H = 320;
+  const padL = 40, padR = 12, padT = 40, padB = 58;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = items.length;
+  const gap = 0.32;
+  const bw = plotW / n * (1-gap);
+  const step = plotW / n;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  const gridN = 4;
+  for(let g=0; g<=gridN; g++){
+    const y = padT + plotH - (plotH*g/gridN);
+    const val = Math.round(maxVal*g/gridN);
+    svg += `<line class="grid-line" x1="${padL}" y1="${y}" x2="${padL+plotW}" y2="${y}"/>`;
+    svg += `<text class="bar-label" x="${padL-8}" y="${y+4}" text-anchor="end">${val}%</text>`;
+  }
+  svg += `<line class="axis-line" x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT+plotH}"/>`;
+
+  items.forEach((t,i)=>{
+    const sorted = [...t.sources].sort((a,b)=>b.value-a.value);
+    const top = sorted[0], bottom = sorted[1];
+    const x = padL + step*i + (step-bw)/2;
+    const hTop = (top.value/maxVal)*plotH;
+    const yTop = padT + plotH - hTop;
+    const isActive = i===activeIndex;
+
+    if(bottom){
+      const hBottom = (bottom.value/maxVal)*plotH;
+      const yBottom = padT + plotH - hBottom;
+      // base segment (0..bottom.value)
+      svg += `<rect class="bar-rect" data-i="${i}" x="${x.toFixed(1)}" y="${yBottom.toFixed(1)}" width="${bw.toFixed(1)}" height="${hBottom.toFixed(1)}" fill="${PINE_MID}" rx="0"/>`;
+      // extra segment (bottom.value..top.value)
+      svg += `<rect class="bar-rect" data-i="${i}" x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${(yBottom-yTop).toFixed(1)}" fill="${EXTRA_TONE}"/>`;
+      svg += `<text class="bar-value" x="${(x+bw/2).toFixed(1)}" y="${(yTop-6).toFixed(1)}" text-anchor="middle" style="font-size:11px;">${top.value}%</text>`;
+      svg += `<text class="bar-value" x="${(x+bw/2).toFixed(1)}" y="${(yBottom+11).toFixed(1)}" text-anchor="middle" style="font-size:9.5px; fill:#F5F2EA;">${bottom.value}%</text>`;
+    } else {
+      svg += `<rect class="bar-rect" data-i="${i}" x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${hTop.toFixed(1)}" fill="${PINE_MID}" rx="0"/>`;
+      svg += `<text class="bar-value" x="${(x+bw/2).toFixed(1)}" y="${(yTop-6).toFixed(1)}" text-anchor="middle">${top.value}%</text>`;
+    }
+    if(isActive){
+      svg += `<rect x="${(x-2).toFixed(1)}" y="${(yTop-2).toFixed(1)}" width="${(bw+4).toFixed(1)}" height="${(padT+plotH-yTop+4).toFixed(1)}" fill="none" stroke="#1B2A22" stroke-width="2" rx="0"/>`;
+    }
+
+    const label = t.topic;
+    const maxChars = Math.max(4, Math.floor(bw/9));
+    let lines = label.length > maxChars ? [label.slice(0,maxChars), label.slice(maxChars, maxChars*2)] : [label];
+    lines.forEach((ln,li)=>{
+      svg += `<text class="bar-label" x="${(x+bw/2).toFixed(1)}" y="${(padT+plotH+16+li*13).toFixed(1)}" text-anchor="middle">${ln}</text>`;
+    });
+    if(t.chartNote){
+      svg += `<text class="bar-label" x="${(x+bw/2).toFixed(1)}" y="${(padT+plotH+16+lines.length*13).toFixed(1)}" text-anchor="middle" style="font-size:9px; fill:#9C8256;">${t.chartNote}</text>`;
+    }
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll('.bar-rect').forEach(r=>{
+    r.addEventListener('click', ()=> onClick(parseInt(r.dataset.i)));
+  });
+}
+
+function drawHorizontalBars(containerId, data, activeIndex, onClick, opts){
+  opts = opts || {};
+  const maxVal = opts.max || Math.max(...data.map(d=>d.value)) * 1.15;
+  const el = document.getElementById(containerId);
+  const W = el.clientWidth || 560, H = 320;
+  const padL = 128, padR = 46, padT = 10, padB = 24;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = data.length;
+  const gap = 0.34;
+  const bh = plotH / n * (1-gap);
+  const step = plotH / n;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  const gridN = 4;
+  for(let g=0; g<=gridN; g++){
+    const x = padL + (plotW*g/gridN);
+    const val = Math.round(maxVal*g/gridN);
+    svg += `<line class="grid-line" x1="${x}" y1="${padT}" x2="${x}" y2="${padT+plotH}"/>`;
+    svg += `<text class="bar-label" x="${x}" y="${padT+plotH+16}" text-anchor="middle">${(val/1000).toFixed(0)}k</text>`;
+  }
+  svg += `<line class="axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}"/>`;
+
+  data.forEach((d,i)=>{
+    const y = padT + step*i + (step-bh)/2;
+    const w = (d.value/maxVal)*plotW;
+    const fill = i===activeIndex ? GOLD : (i===0 ? PINE : PINE_MID);
+    svg += `<text class="bar-label" x="${padL-10}" y="${(y+bh/2+4).toFixed(1)}" text-anchor="end">${d.label}</text>`;
+    svg += `<rect class="bar-rect" data-i="${i}" x="${padL}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" rx="0"/>`;
+    svg += `<text class="bar-value" x="${(padL+w+8).toFixed(1)}" y="${(y+bh/2+4).toFixed(1)}" text-anchor="start">${d.value.toLocaleString()}</text>`;
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll('.bar-rect').forEach(r=>{
+    r.addEventListener('click', ()=> onClick(parseInt(r.dataset.i)));
+  });
+}
+
+/* floating range bars: each role has {label, low, high}, plus a reference marker line */
+function drawSalaryRangeChart(containerId, roles, referenceValue, referenceLabel, activeIndex, onClick, opts){
+  opts = opts || {};
+  const maxVal = opts.max || Math.max(referenceValue, ...roles.map(r=>r.high)) * 1.15;
+  const el = document.getElementById(containerId);
+  const W = el.clientWidth || 560, H = opts.height || 320;
+  const padL = 100, padR = 50, padT = 40, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = roles.length;
+  const gap = 0.42;
+  const bh = plotH / n * (1-gap);
+  const step = plotH / n;
+  const scaleX = v => padL + (v/maxVal)*plotW;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  const gridN = 4;
+  for(let g=0; g<=gridN; g++){
+    const x = padL + (plotW*g/gridN);
+    const val = Math.round(maxVal*g/gridN);
+    svg += `<line class="grid-line" x1="${x}" y1="${padT}" x2="${x}" y2="${padT+plotH}"/>`;
+    svg += `<text class="bar-label" x="${x}" y="${padT+plotH+16}" text-anchor="middle">${(val/1000).toFixed(0)}k</text>`;
+  }
+  svg += `<line class="axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}"/>`;
+
+  roles.forEach((r,i)=>{
+    const y = padT + step*i + (step-bh)/2;
+    let x1 = scaleX(r.low), x2 = scaleX(r.high);
+    const isPoint = (r.high - r.low) < 500;
+    if(isPoint){ const cx = (x1+x2)/2; x1 = cx-7; x2 = cx+7; }
+    const baseColor = r.group === 'cathay' ? PINE : MARKET;
+    const fill = i===activeIndex ? GOLD : baseColor;
+    svg += `<text class="bar-label" x="${padL-10}" y="${(y+bh/2+4).toFixed(1)}" text-anchor="end">${r.label}</text>`;
+    svg += `<rect class="bar-rect" data-i="${i}" x="${x1.toFixed(1)}" y="${y.toFixed(1)}" width="${(x2-x1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" rx="${bh/2}"/>`;
+    if(isPoint){
+      const suffix = r.openEnded ? '以上' : '';
+      svg += `<text class="bar-value" x="${((x1+x2)/2).toFixed(1)}" y="${(y-6).toFixed(1)}" text-anchor="middle">${r.low.toLocaleString()}${suffix}</text>`;
+    } else {
+      svg += `<text class="bar-value" x="${(x1-8).toFixed(1)}" y="${(y+bh/2+4).toFixed(1)}" text-anchor="end">${r.low.toLocaleString()}</text>`;
+      svg += `<text class="bar-value" x="${(x2+8).toFixed(1)}" y="${(y+bh/2+4).toFixed(1)}" text-anchor="start">${r.high.toLocaleString()}</text>`;
+    }
+  });
+
+  // reference marker line for expected salary
+  const rx = scaleX(referenceValue);
+  svg += `<line x1="${rx.toFixed(1)}" y1="${padT-14}" x2="${rx.toFixed(1)}" y2="${padT+plotH}" stroke="#1B2A22" stroke-width="1.4" stroke-dasharray="4,3"/>`;
+  svg += `<text x="${rx.toFixed(1)}" y="${padT-20}" text-anchor="middle" style="font-family:'Space Mono',monospace; font-size:10.5px; font-weight:700; fill:#1B2A22;">${referenceLabel} ${referenceValue.toLocaleString()}</text>`;
+
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll('.bar-rect').forEach(r=>{
+    r.addEventListener('click', ()=> onClick(parseInt(r.dataset.i)));
+  });
+}
+
+/* ================= PANEL 1 ================= */
+const trend = [
+  {topic:"薪資待遇",
+    sources:[
+      {name:"1111人力銀行", value:83.3, citation:"〈Z世代生存壓力調查〉，2025年3月，28歲以下會員，有效樣本1,206份"},
+      {name:"104人力銀行", value:64, citation:"〈求職不只看薪水 主管面試也在被面試〉，工商時報產業特刊，2026年4月13日"}
+    ],
+    condition:"薪資仍是評估職缺的核心條件，並在意福利及收入是否足以支應生活。",
+    support:"1111調查顯示，83.3%受訪者重視薪資待遇，其次為工作內容58.3%、員工福利48.6%、同事相處氣氛47.2%、交通距離38.8%。受訪Z世代平均薪資為38,494元，77.7%不滿意目前待遇。調查對象為28歲以下會員，有效樣本1,206份。(1111 Job Bank)\n\n104《求職不只看薪水》報導則指出，Z世代找工作時最重視「薪資條件符合期待」占64%，其次為公司地點便利性45%、工作與生活平衡34%、工作環境好31%、福利制度佳30%；兩份調查因題型與樣本不同，數值有落差，僅供交叉參考。(104人力銀行／工商時報，2026)\n\nCake「2025年輕世代職涯大調查」顯示，薪資福利67.4%、團隊氛圍與文化43.9%、工作內容成長性40.9%；87.3%認為薪資水準影響職涯方向。(UDN Money)"},
+  {topic:"工作與生活平衡",
+    sources:[
+      {name:"1111人力銀行", value:90, citation:"〈Z世代生存壓力調查〉，九成認為重要，其中56.1%認為非常重要"},
+      {name:"經濟部產業發展署", value:77, citation:"轉引自人資小週末 HR Friday，2025年6月9日"}
+    ],
+    condition:"並非單純拒絕工作，而是在意工時、補償、休息及生活界線。",
+    support:"1111調查顯示，九成受訪Z世代認為工作與生活平衡重要，其中56.1%認為非常重要；最擔心的工作地雷為「責任制加班不給薪」52%。(1111 Job Bank)\n\n經濟部產業發展署資料顯示，77%的Z世代優先考慮工作與生活的平衡，不喜歡無意義的加班。(人資小週末 HR Friday, 2025, hrlearning.com.tw/posts/20250609)\n\n104《求職不只看薪水》報導另指出，在「求職初期重視因素」排序中工作與生活平衡占34%，但在「整體工作價值排序」中則被列為最重要項目、高於薪資條件；兩者衡量的問題不同，數字不可直接互相取代。(104人力銀行／工商時報，2026)\n\nDeloitte 2024調查亦指出，工作與生活平衡是Z世代與千禧世代選擇雇主時的首要條件；該調查母體以新加坡及東南亞地區受訪者為主，非全球代表性樣本。(Deloitte)"},
+  {topic:"團隊氛圍與組織文化",
+    sources:[
+      {name:"1111人力銀行", value:47.2, citation:"〈Z世代生存壓力調查〉，重視同事相處氣氛比例"},
+      {name:"Cake", value:43.9, citation:"「2025年輕世代職涯大調查」，重視團隊氛圍與文化比例"}
+    ],
+    condition:"在意同事互動、主管管理方式、組織是否尊重員工，以及文化是否適合自己。",
+    support:"1111調查中，同事相處氣氛為47.2%；另一項調查顯示Z世代希望主管能協助解決問題、給予明確目標，並允許員工犯錯及適度授權。(1111 Job Bank)\n\nCake「2025年輕世代職涯大調查」顯示，43.9%重視團隊氛圍與文化，數值與1111的47.2%相近，可互相印證。(UDN Money)\n\n104亦將文化氛圍、工作意義與成長空間列為新世代重要工作條件；同份104報導亦指出面試主管態度的重要性達81%、面試氛圍70%，顯示互動品質同樣受重視。(hunter.104.com.tw；工商時報，2026)\n\nYourator於2025年6月的職涯專欄（based on 2024年平台數據觀察）指出，Z世代求職者會特別關注企業理念、文化介紹與團隊氛圍，甚至因價值觀不符而放棄面試或投遞；該觀察為平台趨勢分析，未提供具體百分比數據。(Yourator, 2025)"},
+  {topic:"工作意義與自我價值",
+    sources:[
+      {name:"Deloitte", value:75, citation:"2024全球調查，四分之三受訪者將組織社會影響納入雇主選擇；母體以新加坡及東南亞地區為主"}
+    ],
+    condition:"希望理解「為什麼要做」，並在工作中感受到個人貢獻、社會價值或目的感。",
+    support:"Deloitte 2025指出，Z世代與千禧世代追求金錢、意義與身心福祉的平衡，工作意義會影響職涯選擇。(Deloitte)\n\nDeloitte 2024亦指出，四分之三受訪者會將組織的社會影響納入雇主選擇；此類Deloitte調查母體以新加坡及東南亞地區的Z世代與千禧世代為主，並非全球代表性樣本。(Deloitte)\n\nYourator於2025年6月的職涯專欄（based on 2024年平台數據觀察）指出，Z世代期望工作不只是完成任務，更是實現價值與獲得認可的過程，關心工作的影響力也重視被看見的機會；該觀察為平台趨勢分析，未提供具體百分比數據。(Yourator, 2025)\n\n目前尚未找到可直接比對的第二份『量化』調查數據，此主題圖表上僅呈現Deloitte單一數值來源，避免以不可比的數字勉強拼湊對照。"},
+  {topic:"成長、技能與實務學習",
+    sources:[
+      {name:"Robert Walters", value:50, citation:"2026年新加坡及東南亞地區調查，以OJT在職訓練為最重視學習方式比例"},
+      {name:"Cake", value:40.9, citation:"「2025年輕世代職涯大調查」，重視工作內容成長性比例"}
+    ],
+    condition:"不一定只追求快速升主管，但希望工作能累積可轉移的技能及長期職涯能力。",
+    support:"Deloitte 2026顯示，多數Z世代偏好漸進式成長或透過橫向移動累積經驗，而非只追求快速升遷；該Deloitte調查母體以新加坡及東南亞地區受訪者為主。(Deloitte)\n\nRobert Walters 2026調查顯示，Z世代最重視的學習方式為OJT在職訓練50%，其次是Mentorship 29%；56%重視工作穩定與安全，調查對象同為新加坡及東南亞地區。(Robert Walters Singapore)\n\nCake「2025年輕世代職涯大調查」顯示，40.9%重視工作內容成長性，與Robert Walters的50%屬不同構面（學習方式偏好 vs. 成長性重視度），僅供參考比對，非同一題型。(UDN Money)"},
+  {topic:"AI與數位工具",
+    chartNote:"（東南亞地區調查）",
+    sources:[
+      {name:"Deloitte", value:74, citation:"2026 Gen Z and Millennial Survey，日常工作已使用AI比例；母體以新加坡及東南亞地區為主"}
+    ],
+    condition:"已普遍接觸AI，希望工具能協助提升工作效率、品質與學習機會。",
+    support:"Deloitte 2026指出，74%的Z世代與74%的千禧世代，已在日常工作中以某種程度使用AI；許多人認為AI可提升產出、效率及成長機會，但也認為組織工具與流程準備不足；此Deloitte調查母體以新加坡及東南亞地區為主，非全球代表性樣本。(Deloitte)\n\n經濟部產業發展署資料顯示，98%的Z世代擁有智慧型手機，73%習慣在手機上觀看影片內容，屬於數位原生世代；惟此為「數位使用習慣」而非「工作中使用AI」的直接量測，構面不同，暫不作為AI使用率的第二數據點。(人資小週末 HR Friday, 2025, hrlearning.com.tw/posts/20250609)"}
+];
+trend.forEach(t=>{ t.value = Math.max(...t.sources.map(s=>s.value)); });
+
+const avgTrend = (trend.reduce((s,t)=>s+t.value,0)/trend.length).toFixed(1);
+const maxTrend = trend.reduce((a,b)=>b.value>a.value?b:a);
+renderKPIs('kpi-0',[
+  {label:'最高重視度', value:maxTrend.value, unit:'%', sub:maxTrend.topic},
+  {label:'國泰理賠優勢項目', value:'👑 2/6', unit:'項', sub:'六大求職條件皆有對應現況，其中「工作與生活平衡」與「AI與數位工具」為國泰理賠部門最具優勢的兩項'},
+  {label:'涵蓋趨勢主題', value:trend.length, unit:'項', sub:'薪資／WLB／文化／意義／成長／AI'}
+]);
+
+let activeTrend = 0;
+function paintTrendChart(){
+  drawTrendSegmentedBars('chart0', trend, activeTrend, (i)=>{
+    activeTrend = i; paintTrendChart(); renderTrendDetail();
+  }, {max:100});
+}
+function renderTrendDetail(){
+  const t = trend[activeTrend];
+  const sorted = [...t.sources].sort((a,b)=>b.value-a.value);
+  const sourceRows = sorted.map(s=>`
+    <div class="source-row">
+      <span class="source-dot"></span>
+      <span class="source-name">${s.name}</span>
+      <span class="source-value">${s.value}%</span>
+      <span class="source-cite">${s.citation}</span>
+    </div>`).join('');
+  document.getElementById('detail-0').innerHTML = `
+    <div class="detail-cat">趨勢主題 0${activeTrend+1}</div>
+    <div class="detail-title">${t.topic}</div>
+    <div class="field">
+      <div class="field-label">調查數值比較${sorted.length>1?'（跨調查，數字不必然可直接互換）':''}</div>
+      <div class="source-list">${sourceRows}</div>
+    </div>
+    <div class="field">
+      <div class="field-label">Z 世代在意的求職條件</div>
+      <div class="field-body">${t.condition}</div>
+    </div>
+    <div class="field">
+      <div class="field-label">資料支持</div>
+      <div class="field-body support">${t.support}</div>
+    </div>`;
+}
+paintTrendChart();
+renderTrendDetail();
+
+const marketStats = [
+  {value:"95.6%", label:"畢業生／退伍新鮮人選擇先就業，創六年新高", src:"yes123求職網"},
+  {value:"18.6人", label:"平均每家企業計畫招募的新鮮人數", src:"yes123求職網"}
+];
+document.getElementById('market-stats-0').innerHTML = marketStats.map(m=>`
+  <div class="market-card">
+    <div class="mc-value">${m.value}</div>
+    <div class="mc-label">${m.label}</div>
+    <div class="mc-src">${m.src}</div>
+  </div>`).join('');
+
+/* ================= PANEL 2 ================= */
+const attitudeItems = [
+  {cat:"工作選擇", ext:"追求工作對社會與個人的價值，常詢問「為什麼要做」", int:"意義驅動的工作動機"},
+  {cat:"工作選擇", ext:"傾向轉職或發展斜槓，對組織的持續投入與成長機會有關", int:"不受單一路徑限制的職涯發展"},
+  {cat:"看待工作", ext:"拒絕無意義的加班、對階層敏感度較低，較敢挑戰主管意見", int:"工作與生活平衡、偏好扁平化的組織層級"},
+  {cat:"看待工作", ext:"樂於處理多項任務，但可能頻繁切換注意力", int:"多工切換"},
+  {cat:"處理工作", ext:"偏好使用數位工具解決問題，抗拒僵化流程", int:"自主使用工具"},
+  {cat:"處理工作", ext:"厭倦冗長會議，偏好輕鬆、即時訊息或精簡報告", int:"非同步溝通"},
+  {cat:"處理工作", ext:"偏好用圖表、圖像或影音吸收資訊", int:"視覺化思考"},
+  {cat:"激勵方式", ext:"需要短週期認可，例如階段性進度回饋、喜歡透過嘗試、修正及反覆實作學習", int:"即時回饋、實驗式學習，重視成就感與被看見的機會（Yourator, 2025）"}
+];
+const categories2 = ["工作選擇","看待工作","處理工作","激勵方式"];
+const counts2 = categories2.map(c => attitudeItems.filter(i=>i.cat===c).length);
+
+renderKPIs('kpi-1',[
+  {label:'分類總數', value:categories2.length, unit:'類', sub:'工作選擇／看待工作／處理工作／激勵方式'},
+  {label:'項目總數', value:attitudeItems.length, unit:'項', sub:'外在態度與內在價值觀對照'},
+  {label:'整體工作型態', value:'彈性、自主導向', unit:'', sub:'八項行為表現多指向Z世代傾向以彈性、自主的方式面對工作，而非固守單一流程與階層'}
+]);
+
+let activeCat = 0;
+function paintCatCards(){
+  const el = document.getElementById('cat-cards-1');
+  el.innerHTML = categories2.map((c,i)=>`
+    <button class="cat-card ${i===activeCat?'active':''}" data-i="${i}">
+      <div class="cc-num">分類 0${i+1}</div>
+      <div class="cc-title">${c}</div>
+      <div class="cc-count">${counts2[i]} 項行為表現</div>
+    </button>`).join('');
+  el.querySelectorAll('.cat-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      activeCat = parseInt(card.dataset.i);
+      paintCatCards(); renderChips1();
+    });
+  });
+}
+let activeAttitudeIdx = 0;
+function renderChips1(){
+  const items = attitudeItems.filter(i=>i.cat===categories2[activeCat]);
+  activeAttitudeIdx = 0;
+  const row = document.getElementById('chip-row-1');
+  row.innerHTML = items.map((it,i)=>`<button class="chip ${i===0?'active':''}" data-i="${i}">${it.ext.length>16?it.ext.slice(0,15)+'…':it.ext}</button>`).join('');
+  row.querySelectorAll('.chip').forEach(ch=>{
+    ch.addEventListener('click', ()=>{
+      activeAttitudeIdx = parseInt(ch.dataset.i);
+      row.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      ch.classList.add('active');
+      renderAttitudeDetail(items);
+    });
+  });
+  renderAttitudeDetail(items);
+}
+function renderAttitudeDetail(items){
+  const it = items[activeAttitudeIdx];
+  document.getElementById('attitude-detail').innerHTML = `
+    <div class="detail-cat">分類：${it.cat}</div>
+    <div class="detail-title" style="font-size:18px;">${it.ext}</div>
+    <div class="field">
+      <div class="field-label">對應的內在價值觀</div>
+      <div class="field-body">${it.int}</div>
+    </div>`;
+}
+paintCatCards();
+renderChips1();
+
+/* ================= PANEL 3 ================= */
+const salaryRoles = [
+  {label:"國泰經辦", low:35000, high:45000, group:"cathay", note:"國泰人壽理賠「經辦」職級起薪區間，為理賠團隊基層職缺。(國泰人才招募網 iMatch)",
+    narrative:"經辦最低起薪35,000元，比Z世代期待薪資38,494元略低一些。但隨著理賠部門的證照加給、職務加給，並搭配內部職涯發展地圖，起薪仍有持續成長的空間，上限可達45,000元。"},
+  {label:"國泰簽辦", low:39000, high:70000, group:"cathay", note:"國泰人壽理賠「簽辦」職級起薪區間，職級與核決權限高於經辦，區間跨幅也較大。(國泰人才招募網 iMatch)",
+    narrative:"簽辦起薪39,000元，已高於Z世代期待薪資38,494元，雖然差距不大，但起薪上限可達70,000元，成長幅度相當可觀。"},
+  {label:"南山人壽", low:38000, high:38000, group:"market", openEnded:true, note:"南山人壽理賠職缺公告起薪38,000元起。",
+    narrative:"南山人壽起薪38,000元起，與Z世代期待薪資38,494元相當接近（略低約1.3%），可作為同業起薪的市場參考點。"},
+  {label:"富邦人壽", low:37600, high:50000, group:"market", note:"富邦人壽理賠職缺公告月薪37,600～50,000元。(104人力銀行)",
+    narrative:"富邦人壽起薪區間37,600～50,000元，下限略低於Z世代期待薪資，但上限50,000元已高於國泰經辦區間，可作為同業薪資策略的參考。"},
+  {label:"台灣人壽", low:35000, high:60000, group:"market", note:"台灣人壽（中信金控）理賠審核人員職缺公告，台北分公司，月薪35,000～60,000元，104人力銀行資訊更新於07/27。(104人力銀行)",
+    narrative:"台灣人壽起薪35,000元，與國泰經辦起薪相同，但上限60,000元高於國泰經辦、低於國泰簽辦，區間跨幅也頗大，可作為同業薪資策略的參考。"}
+];
+const zExpectedSalary = 38494;
+const zExpectedNote = "1111人力銀行調查・28歲以下會員平均薪資期待，77.7%對目前待遇不滿意，有效樣本1,206份。(1111 Job Bank)";
+const otherConditions = [
+  {topic:"工作與生活平衡（健康）", condition:"九成認為WLB重要；52%最怕責任制加班不給薪。(1111 Job Bank)", cathay:"健檢、EAP、旅遊補助及多元活動；理賠壓力低於同業"},
+  {topic:"團隊氛圍與文化", condition:"Cake調查中43.9%重視團隊氛圍與文化。(UDN Money)", cathay:"2026激勵三部曲、友善團隊及大家庭氛圍"},
+  {topic:"成長與技能", condition:"Cake調查40.9%重視工作成長性；Robert Walters顯示OJT工作崗位培訓及Mentorship受到重視。(UDN Money)", cathay:"培訓班、Mentor、證照補助、線上學習資源及內部職涯發展（經轉簽）藍圖"},
+  {topic:"AI與數位工具", condition:"74%的Z世代已在日常工作中使用AI（Deloitte 2026調查，母體以新加坡及東南亞地區為主，非全球代表性樣本）。(Deloitte)", cathay:"內部生成式AI、異常案件Agent、文件審閱Agent，以及30個以上理賠AI Agents。(Cathay Holdings)"},
+  {topic:"工作意義與專業感", condition:"新世代重視意義、文化及可累積的職涯能力。(hunter.104.com.tw)", cathay:"理賠工作涉及醫療與事故資料判讀、保戶溝通、案件決策及財務帳務，與客戶的生活接近。(104人力銀行)"}
+];
+
+const achieveHigh = ((70000/38494-1)*100).toFixed(0);
+renderKPIs('kpi-2',[
+  {label:'Z世代平均期待薪資', value:'38,494', unit:'元', sub:'1111人力銀行調查'},
+  {label:'國泰簽辦起薪', value:'39,000~最高70,000', unit:'元', sub:'最高較期待薪資高出約 '+achieveHigh+'%'},
+  {label:'薪資對應條件數', value:6, unit:'／6', sub:'六項求職條件均有對應現況'}
+]);
+
+function renderSalaryInsight(){
+  const qian = salaryRoles.find(r=>r.label==="國泰簽辦");
+  const diff = qian.low - zExpectedSalary;
+  const pct = (diff/zExpectedSalary*100).toFixed(1);
+  const verb = diff >= 0 ? '高於' : '低於';
+  document.getElementById('salary-insight').innerHTML =
+    `<div class="insight-banner">國泰簽辦起薪 <b>${qian.low.toLocaleString()}</b> 元，已${verb} Z世代平均期待薪資 <b>${zExpectedSalary.toLocaleString()}</b> 元（約${verb} ${Math.abs(pct)}%）</div>`;
+}
+
+let activeSalary = 0;
+function paintSalaryChart(){
+  drawSalaryRangeChart('chart2', salaryRoles, zExpectedSalary, 'Z世代期待', activeSalary, (i)=>{
+    activeSalary = i; paintSalaryChart(); renderSalaryDetail();
+  }, {max: 80000, height: 440});
+}
+function renderSalaryDetail(){
+  const r = salaryRoles[activeSalary];
+  const metricHtml = r.openEnded
+    ? `${r.low.toLocaleString()}<span class="unit">以上　元／月</span>`
+    : `${r.low.toLocaleString()}<span class="unit">～</span>${r.high.toLocaleString()}<span class="unit">元／月</span>`;
+  document.getElementById('detail-2').innerHTML = `
+    <div class="detail-cat">薪資區間</div>
+    <div class="detail-title">${r.label}</div>
+    <div class="detail-metric">${metricHtml}</div>
+    <div class="field">
+      <div class="field-label">與 Z 世代期待薪資（38,494元）對照</div>
+      <div class="field-body">${r.narrative}</div>
+    </div>
+    <div class="field">
+      <div class="field-label">說明與出處</div>
+      <div class="field-body support">${r.note}</div>
+    </div>
+    <div class="field">
+      <div class="field-label">Z 世代期待薪資出處</div>
+      <div class="field-body support">${zExpectedNote}</div>
+    </div>`;
+}
+paintSalaryChart();
+renderSalaryDetail();
+renderSalaryInsight();
+
+function renderChips2(){
+  const row = document.getElementById('chip-row-2');
+  row.innerHTML = otherConditions.map((o,i)=>`<button class="chip ${i===0?'active':''}" data-i="${i}">${o.topic}</button>`).join('');
+  row.querySelectorAll('.chip').forEach(ch=>{
+    ch.addEventListener('click', ()=>{
+      row.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      ch.classList.add('active');
+      renderOtherDetail(parseInt(ch.dataset.i));
+    });
+  });
+  renderOtherDetail(0);
+}
+function renderOtherDetail(i){
+  const o = otherConditions[i];
+  document.getElementById('other-detail-target').innerHTML = `
+    <div class="detail" style="padding:22px 24px; min-height:auto;">
+      <div class="detail-title" style="font-size:18px;">${o.topic}</div>
+      <div class="field">
+        <div class="field-label">公開資料支持</div>
+        <div class="field-body support">${o.condition}</div>
+      </div>
+      <div class="field cathay">
+        <div class="field-label">國泰人壽理賠目前可對應條件</div>
+        <div class="field-body">${o.cathay}</div>
+      </div>
+    </div>`;
+}
+renderChips2();
+
+/* ================= PANEL 4 ================= */
+// internal 5-point Likert averages (facet-level), from pptx slide 4 五大構面平均
+const compareTopics = [
+  {topic:"薪資待遇", internalScore:4.338, externalName:"1111人力銀行", externalValue:83.3,
+    regressionNote:"在「工作價值觀」迴歸模型中不顯著（Q1 β=0.012, p=.870；Q2 β=0.080, p=.230）。原因是受訪者評分高度集中在4分以上（天花板效應），不是不重要，而是分數缺乏鑑別度，無法用來預測誰的了解意願較高。",
+    cathayFit:"國泰簽辦起薪39,000～70,000元，已高於Z世代期待薪資38,494元；經辦起薪雖略低，但有證照與職務加給的成長空間。（見「薪資與現況對應」頁）"},
+  {topic:"工作與生活平衡", internalScore:4.658, externalName:"1111人力銀行", externalValue:90,
+    regressionNote:"迴歸中不顯著（Q3 β=-0.106, p=.183；Q4 β=-0.088, p=.221），同樣屬於天花板效應——幾乎所有受訪者都給高分，代表這是求職的「保健因子」：沒有會扣分，但達到門檻後不再是差異化因素。",
+    cathayFit:"健檢、EAP、旅遊補助及多元活動；理賠壓力低於同業。"},
+  {topic:"團隊氛圍與組織文化", internalScore:4.611, externalName:"1111人力銀行", externalValue:47.2,
+    regressionNote:"迴歸中不顯著（Q8 β=0.032, p=.683）。內部問卷評分（92.2%）遠高於外部公開調查（47.2%），顯示鎖定理賠職缺的受訪族群格外重視團隊氛圍，可能是這個職缺類型的特殊偏好。",
+    cathayFit:"2026激勵三部曲、友善團隊與大家庭氛圍。"},
+  {topic:"工作意義與自我價值", internalScore:3.705, externalName:"Deloitte", externalValue:75,
+    regressionNote:"★ 內部問卷六大構面中平均分數最低，卻是「工作價值觀」迴歸中最強的顯著預測因子（β=0.243, p<.001）——不是大家都在乎，但在乎的人明顯更願意了解理賠職缺，是最值得優先溝通的差異化訊息。",
+    cathayFit:"理賠工作涉及醫療與事故資料判讀、保戶溝通與案件決策，可用真實案件故事具體化「幫助了誰、改變了什麼」。"},
+  {topic:"成長、技能與實務學習", internalScore:4.331, externalName:"Robert Walters", externalValue:50,
+    regressionNote:"「工作價值觀」構面中不顯著（Q5 β=0.030, p=.699；Q6 β=-0.029, p=.716）；但在另一組「職涯裝備」迴歸中，『專業證照與學習資源補助』是唯一顯著的制度因子（β=0.166, p=.038），也是簡單相關與迴歸結果一致、最站得住腳的裝備推薦。",
+    cathayFit:"培訓班、Mentor、證照補助、線上學習資源，以及內部職涯發展（經轉簽）地圖。"},
+  {topic:"AI與數位工具", internalScore:4.209, externalName:"Deloitte", externalValue:74,
+    regressionNote:"「偏好圖表數據呈現方式」是價值觀構面第二顯著因子（β=0.166, p=.037）；但『數位工具與AI輔助』本身在裝備迴歸中不顯著（β=0.136, p=.099）——簡單相關時明明是第二強（r=0.237），迴歸後卻反轉，代表數位工具需要「搭配圖表化呈現」才真正有效，單純強調「有AI」效果有限。",
+    cathayFit:"內部生成式AI、異常案件Agent、文件審閱Agent，30個以上理賠AI Agents；建議用流程圖與數據視覺化方式呈現，而非只列功能清單。"}
+];
+compareTopics.forEach(c=>{
+  c.internalPct = Math.round(c.internalScore/5*1000)/10;
+  c.sources = [
+    {name:"內部問卷（換算%）", value:c.internalPct, citation:`5點量表平均${c.internalScore.toFixed(3)}分 ÷ 5，Z世代求職需求問卷 n=234`},
+    {name:c.externalName, value:c.externalValue, citation:"取自「求職條件重視度」頁之對應主題（詳見該頁出處）"}
+  ];
+});
+
+const n234 = 234;
+renderKPIs('kpi-3',[
+  {label:'正式有效樣本', value:n234, unit:'份', sub:'2026/7/17～8/10，遊戲化網頁問卷'},
+  {label:'投遞顧慮比例', value:'93.2%', unit:'', sub:'至少有一項投遞理賠職缺的顧慮（複選）'},
+  {label:'工作價值觀模型解釋力', value:'R²=0.138', unit:'', sub:'F(10,222)=3.555, p<.001；工作意義感為最強顯著因子'}
+]);
+
+let activeCompare = 0;
+function paintCompareChart(){
+  drawTrendSegmentedBars('chart3', compareTopics.map(c=>({topic:c.topic, sources:c.sources})), activeCompare, (i)=>{
+    activeCompare = i; paintCompareChart(); renderCompareDetail();
+  }, {max:100});
+}
+function renderCompareDetail(){
+  const c = compareTopics[activeCompare];
+  const sorted = [...c.sources].sort((a,b)=>b.value-a.value);
+  const sourceRows = sorted.map(s=>`
+    <div class="source-row">
+      <span class="source-dot"></span>
+      <span class="source-name">${s.name}</span>
+      <span class="source-value">${s.value}%</span>
+      <span class="source-cite">${s.citation}</span>
+    </div>`).join('');
+  document.getElementById('detail-3').innerHTML = `
+    <div class="detail-cat">比對主題</div>
+    <div class="detail-title">${c.topic}</div>
+    <div class="field">
+      <div class="field-label">內部 vs 外部數值</div>
+      <div class="source-list">${sourceRows}</div>
+    </div>
+    <div class="field">
+      <div class="field-label">迴歸分析怎麼說</div>
+      <div class="field-body support">${c.regressionNote}</div>
+    </div>
+    <div class="field cathay">
+      <div class="field-label">國泰理賠現況對應</div>
+      <div class="field-body">${c.cathayFit}</div>
+    </div>`;
+}
+paintCompareChart();
+renderCompareDetail();
+
+const barriers = [
+  {label:"對實際工作內容不夠了解", count:111, pct:47.4,
+    cathayFit:"理賠科可製作案件流程圖、職能地圖與AI系統畫面等素材，具體展示理賠工作的實際內容；問卷迴歸也驗證「工作意義感」與「圖表數據呈現」是最能拉高了解意願的兩項因子。"},
+  {label:"對保險業整體印象不佳", count:88, pct:37.6,
+    cathayFit:"用真實理賠案件故事說明「如何幫助保戶」，取代業務導向的刻板印象；工作意義感是迴歸中最強的顯著預測因子（β=0.243）。"},
+  {label:"產業形象傳統、不夠有趣", count:84, pct:35.9,
+    cathayFit:"以30個以上理賠AI Agents、異常案件Agent、文件審閱Agent等數位化系統，展現理賠科技化、現代化的一面。"},
+  {label:"擔心發展性／晉升有限", count:63, pct:26.9,
+    cathayFit:"內部職涯發展（經轉簽）地圖與證照補助——『專業證照與學習資源補助』是「職涯裝備」迴歸中唯一顯著的制度因子（β=0.166, p=.038）。"},
+  {label:"對薪資或福利有疑慮", count:60, pct:25.6,
+    cathayFit:"國泰簽辦起薪39,000～70,000元已高於Z世代期待薪資38,494元；健檢、EAP、旅遊補助等福利可一併說明。"},
+  {label:"擔心步調枯燥、缺乏挑戰", count:38, pct:16.2,
+    cathayFit:"可搭配案件類型多樣性與AI輔助判讀等內容說明，降低「一成不變」的既定印象。"}
+];
+let activeBarrier = 0;
+function paintBarrierCards(){
+  const el = document.getElementById('barrier-cards');
+  el.innerHTML = barriers.map((b,i)=>`
+    <button class="cat-card ${i===activeBarrier?'active':''}" data-i="${i}">
+      <div class="cc-num">${b.pct}%（${b.count}人）</div>
+      <div class="cc-title" style="font-size:15px;">${b.label}</div>
+    </button>`).join('');
+  el.querySelectorAll('.cat-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      activeBarrier = parseInt(card.dataset.i);
+      paintBarrierCards(); renderBarrierDetail();
+    });
+  });
+}
+function renderBarrierDetail(){
+  const b = barriers[activeBarrier];
+  document.getElementById('barrier-detail').innerHTML = `
+    <div class="detail-cat">投遞障礙</div>
+    <div class="detail-title">${b.label}</div>
+    <div class="detail-metric">${b.pct}<span class="unit">% · ${b.count}人選擇，n=234</span></div>
+    <div class="field cathay">
+      <div class="field-label">國泰理賠可對應的優勢</div>
+      <div class="field-body">${b.cathayFit}</div>
+    </div>`;
+}
+paintBarrierCards();
+renderBarrierDetail();
+
+const channelStats = [
+  {value:"78.2%", label:"104／1111等求職網站", src:"183人選擇"},
+  {value:"49.6%", label:"校園徵才活動／博覽會", src:"116人選擇"},
+  {value:"38.9%", label:"學長姐、同學或朋友推薦", src:"91人選擇"},
+  {value:"30.8%", label:"IG／Threads／Facebook", src:"72人選擇"}
+];
+document.getElementById('channel-stats').innerHTML = channelStats.map(m=>`
+  <div class="market-card">
+    <div class="mc-value">${m.value}</div>
+    <div class="mc-label">${m.label}</div>
+    <div class="mc-src">${m.src}</div>
+  </div>`).join('');
+
+/* ================= TAB SWITCHING ================= */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tabIdx = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+tabIdx).classList.add('active');
+    if(tabIdx==='0') paintTrendChart();
+    if(tabIdx==='1') paintCatCards();
+    if(tabIdx==='2') paintSalaryChart();
+    if(tabIdx==='3') paintCompareChart();
+  });
+});
+
+window.addEventListener('resize', ()=>{
+  paintTrendChart(); paintSalaryChart(); paintCompareChart();
+});
+</script>
+</body>
+</html>
